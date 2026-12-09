@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Earthwork Quantity Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  :root{
+    --bg:#edf0ec; --surface:#ffffff; --surface-2:#f4f6f2; --ink:#1c2420; --muted:#5b6a62;
+    --line:#d3dad2; --line-strong:#aebbae;
+    --accent:#8a4d16; --accent-ink:#ffffff; --accent-soft:#f7e8d4;
+    --cut:#b93a0c; --cut-soft:#fbe9df; --fill:#0d6e5f; --fill-soft:#ddf0eb;
+    --warn:#8a6d00; --warn-soft:#faf0c8;
+    --shadow:0 1px 2px rgba(28,36,32,.06),0 8px 24px rgba(28,36,32,.06);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#121714; --surface:#1b221e; --surface-2:#222a25; --ink:#e8ede9; --muted:#9db0a4;
+      --line:#334038; --line-strong:#4a5a4f;
+      --accent:#d99a44; --accent-ink:#1c1408; --accent-soft:#3a2c17;
+      --cut:#fb8b5c; --cut-soft:#3d2417; --fill:#45c9b2; --fill-soft:#173832;
+      --warn:#e8c95a; --warn-soft:#38300f;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px;line-height:1.5;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:56px 56px;background-position:center top;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
+  h1,h2,h3{line-height:1.15;margin:0}
+  h1{font-size:clamp(1.7rem,4.5vw,2.6rem);font-weight:700;letter-spacing:-.02em}
+  h2{font-size:1.2rem;font-weight:700;letter-spacing:-.01em}
+  h3{font-size:1rem;font-weight:600}
+  p{margin:0}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+  .muted{color:var(--muted)}
+  .small{font-size:.86rem}
+
+  /* ---------- intro ---------- */
+  .intro{padding:14px 2px 6px}
+  .intro .lede{margin-top:10px;max-width:46rem;color:var(--muted);font-size:1.02rem}
+  .intro .lede strong{color:var(--ink)}
+  .method-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{font-family:"IBM Plex Mono",monospace;font-size:.76rem;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--muted)}
+  .chip b{color:var(--ink);font-weight:600}
+
+  /* ---------- cards & layout ---------- */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-top:18px}
+  .card-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .card-head .sub{color:var(--muted);font-size:.88rem;margin-top:4px;max-width:38rem}
+  .grid-2{display:grid;grid-template-columns:1fr;gap:18px}
+  @media(min-width:900px){.grid-2{grid-template-columns:1fr 1fr}.grid-2>.card{margin-top:18px}}
+
+  /* ---------- forms ---------- */
+  label.field{display:block}
+  label.field>span{display:block;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+  input[type="number"],input[type="text"],select{
+    width:100%;padding:8px 10px;border:1px solid var(--line-strong);border-radius:9px;
+    background:var(--surface);color:var(--ink);font:inherit;font-size:.95rem;min-height:2.5rem;
+  }
+  input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .settings-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:720px){.settings-grid{grid-template-columns:repeat(3,1fr)}}
+  .unit-note{font-size:.76rem;color:var(--muted);margin-top:4px}
+
+  button{
+    font:inherit;font-weight:600;cursor:pointer;border-radius:10px;border:1px solid var(--line-strong);
+    background:var(--surface);color:var(--ink);padding:8px 14px;min-height:2.5rem;
+  }
+  button:hover{border-color:var(--muted)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  button.primary:hover{filter:brightness(1.07)}
+  button.ghost{border-color:transparent;background:transparent;color:var(--accent);padding:8px 8px}
+  button.danger{color:var(--cut)}
+  .btn-row{display:flex;flex-wrap:wrap;gap:8px}
+  .seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden}
+  .seg button{border:0;border-radius:0;padding:8px 13px;background:var(--surface);color:var(--muted);font-size:.9rem}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+  .seg button+button{border-left:1px solid var(--line-strong)}
+
+  /* ---------- section editor ---------- */
+  .sec-list{display:flex;flex-direction:column;gap:10px}
+  .sec{
+    border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:12px;
+    display:grid;grid-template-columns:1fr;gap:10px;cursor:pointer;
+  }
+  .sec.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  @media(min-width:820px){
+    .sec{grid-template-columns:86px 1fr 1fr 1fr 168px 40px;align-items:end}
+    .sec.depth-mode{grid-template-columns:86px 1fr 1fr 168px 40px}
+  }
+  .sec-idx{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--muted);padding-bottom:10px}
+  .sec-idx b{display:block;font-size:.95rem;color:var(--ink)}
+  .sec-out{font-family:"IBM Plex Mono",monospace;font-size:.82rem;line-height:1.55;padding-bottom:6px}
+  .badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:999px;vertical-align:1px}
+  .badge.cut{background:var(--cut-soft);color:var(--cut)}
+  .badge.fill{background:var(--fill-soft);color:var(--fill)}
+  .badge.level{background:var(--surface);color:var(--muted);border:1px solid var(--line-strong)}
+  .icon-btn{width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:1.05rem;line-height:1}
+  .add-row{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .error-box{display:none;margin-top:12px;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:.9rem}
+  .error-box.show{display:block}
+
+  /* ---------- results ---------- */
+  .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:820px){.stat-grid{grid-template-columns:repeat(4,1fr)}}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface-2)}
+  .stat .k{font-size:.76rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .stat .v{font-family:"IBM Plex Mono",monospace;font-size:clamp(1.25rem,3.4vw,1.6rem);font-weight:600;margin-top:4px}
+  .stat .v small{font-size:.85rem;color:var(--muted);font-weight:400}
+  .stat.cut{border-top:4px solid var(--cut)} .stat.fill{border-top:4px solid var(--fill)}
+  .stat.net{border-top:4px solid var(--accent)}
+  .verdict{margin-top:14px;border-radius:12px;padding:13px 15px;font-size:.95rem;background:var(--accent-soft)}
+  .verdict b{font-weight:700}
+  .balance-rows{display:grid;grid-template-columns:1fr;gap:0;margin-top:4px}
+  .brow{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .brow:last-child{border-bottom:0}
+  .brow .bv{font-family:"IBM Plex Mono",monospace;font-weight:600;white-space:nowrap}
+
+  /* ---------- visuals ---------- */
+  .viz{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .viz svg{width:100%;height:auto;display:block}
+  .viz-cap{font-size:.84rem;color:var(--muted);margin-top:8px;padding:0 4px 4px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--muted);margin-top:6px}
+  .legend i{display:inline-block;width:20px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+
+  /* ---------- table ---------- */
+  .tbl-wrap{display:flex;flex-direction:column;gap:10px}
+  .trow{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2)}
+  .trow .thead-line{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:.92rem}
+  .trow .cells{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 16px;margin-top:8px;font-size:.88rem}
+  @media(min-width:720px){.trow .cells{grid-template-columns:repeat(4,1fr)}}
+  .trow .cells span{color:var(--muted);display:block;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  .trow .cells div{font-family:"IBM Plex Mono",monospace}
+  .trow.total{background:var(--accent-soft);border-color:var(--accent)}
+  @media(min-width:900px){
+    .tbl-wrap{display:block}
+    table.vol{width:100%;border-collapse:collapse;font-size:.92rem}
+    table.vol th,table.vol td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line)}
+    table.vol th{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:right}
+    table.vol th:first-child,table.vol td:first-child{text-align:left}
+    table.vol td{font-family:"IBM Plex Mono",monospace}
+    table.vol td:first-child{font-family:inherit}
+    table.vol tr.total td{font-weight:700;background:var(--accent-soft);border-bottom:0}
+    table.vol td.lft{font-family:inherit;font-weight:600}
+  }
+
+  /* ---------- formulas ---------- */
+  .formula-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  @media(min-width:820px){.formula-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .formula{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface-2);min-width:0;overflow:hidden}
+  .formula .f{font-family:"IBM Plex Mono",monospace;font-size:1rem;margin:7px 0;padding:10px;border-radius:9px;background:var(--surface);border:1px solid var(--line);white-space:normal;overflow-wrap:break-word;line-height:1.45}
+  .formula p{font-size:.9rem;color:var(--muted)}
+  ul.notes{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:.92rem}
+  ul.notes li{margin:5px 0}
+  ul.notes b{color:var(--ink)}
+  footer{margin-top:26px;color:var(--muted);font-size:.85rem;text-align:center;padding:0 8px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.9rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="intro">
+    <h1>Earthwork Quantity Calculator</h1>
+    <p class="lede">Enter cross-sections along a canal, road or embankment reach and get <strong>cut &amp; fill areas at every chainage</strong>, volumes between sections by the <strong>average end-area</strong> and <strong>prismoidal</strong> methods, a <strong>mass-haul diagram</strong>, a swell-and-shrinkage balance that tells you whether the reach needs borrow material or leaves spoil, and a priced <strong>BOQ for the earthwork items</strong> — the full quantity-to-cost chain you prepare for an estimate and running bill.</p>
+    <div class="method-chips" aria-hidden="true">
+      <span class="chip">Area <b>A = (B + s·d) × d</b></span>
+      <span class="chip">End-area <b>V = (A₁ + A₂) ⁄ 2 × L</b></span>
+      <span class="chip">Prismoidal <b>V = L ⁄ 6 × (A₁ + 4Aₘ + A₂)</b></span>
+      <span class="chip">Units <b>m · m² · m³</b></span>
+    </div>
+  </header>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="card" aria-labelledby="settings-h">
+    <div class="card-head">
+      <div>
+        <h2 id="settings-h">Formation &amp; side slopes</h2>
+        <p class="sub">Formation width and side slopes apply to every section. Slopes are entered as horizontal : 1 vertical — e.g. 1.5 means 1.5 m horizontal for every 1 m of depth.</p>
+      </div>
+      <div class="btn-row" role="group" aria-label="Load sample data">
+        <button type="button" id="sample-canal">Sample: canal reach</button>
+        <button type="button" id="sample-road">Sample: road reach</button>
+      </div>
+    </div>
+    <div class="settings-grid">
+      <label class="field"><span>Formation width B (m)</span>
+        <input type="number" id="in-B" step="0.1" min="0.1" value="3">
+      </label>
+      <label class="field"><span>Side slope in cut — H : 1 V</span>
+        <input type="number" id="in-slope-cut" step="0.25" min="0" value="1.5">
+      </label>
+      <label class="field"><span>Side slope in fill — H : 1 V</span>
+        <input type="number" id="in-slope-fill" step="0.25" min="0" value="1.5">
+      </label>
+      <label class="field"><span>Swell of excavated soil (%)</span>
+        <input type="number" id="in-swell" step="1" min="0" max="80" value="25">
+        <span class="unit-note">Bank m³ → loose m³ for carting / spoil</span>
+      </label>
+      <label class="field"><span>Shrinkage on compaction (%)</span>
+        <input type="number" id="in-shrink" step="1" min="0" max="60" value="10">
+        <span class="unit-note">Bank m³ → compacted m³ in the fill</span>
+      </label>
+      <label class="field"><span>Default spacing for new sections (m)</span>
+        <input type="number" id="in-spacing" step="1" min="1" value="25">
+      </label>
+    </div>
+  </section>
+
+  <!-- ============ SECTIONS ============ -->
+  <section class="card" aria-labelledby="sections-h">
+    <div class="card-head">
+      <div>
+        <h2 id="sections-h">Cross-sections</h2>
+        <p class="sub" id="mode-help">Enter the ground level (GL) and formation level (FL) at each chainage. Depth = GL − FL: positive is cutting, negative is filling. Tap a section to draw it below.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Input mode">
+        <button type="button" id="mode-levels" aria-pressed="true">By levels</button>
+        <button type="button" id="mode-depth" aria-pressed="false">By depth</button>
+      </div>
+    </div>
+    <div class="sec-list" id="sec-list"></div>
+    <div class="error-box" id="error-box" role="alert"></div>
+    <div class="add-row">
+      <button type="button" class="primary" id="add-sec">+ Add section</button>
+      <button type="button" id="sort-sec">Sort by chainage</button>
+      <button type="button" id="clear-sec">Clear all</button>
+      <span class="small muted" id="sec-count"></span>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section class="card" aria-labelledby="results-h">
+    <div class="card-head">
+      <div>
+        <h2 id="results-h">Quantity summary</h2>
+        <p class="sub">Volumes are in bank (in-situ) cubic metres unless marked loose or compacted. The prismoidal column uses the mid-section area computed at the mean depth of each reach.</p>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="download-csv">Download CSV</button>
+        <button type="button" id="copy-summary">Copy summary</button>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat cut"><div class="k">Cutting — end-area</div><div class="v" id="stat-cut">0 <small>m³</small></div></div>
+      <div class="stat fill"><div class="k">Filling — end-area</div><div class="v" id="stat-fill">0 <small>m³</small></div></div>
+      <div class="stat cut"><div class="k">Cutting — prismoidal</div><div class="v" id="stat-cut-p">0 <small>m³</small></div></div>
+      <div class="stat fill"><div class="k">Filling — prismoidal</div><div class="v" id="stat-fill-p">0 <small>m³</small></div></div>
+    </div>
+    <div class="verdict" id="verdict">Add at least two sections to see the balance.</div>
+
+    <h3 style="margin-top:20px">Earthwork balance — swell &amp; shrinkage applied</h3>
+    <div class="balance-rows">
+      <div class="brow"><span>Excavation available (bank measure)</span><span class="bv" id="bal-cut">—</span></div>
+      <div class="brow"><span>Bank volume needed to build the fill <span class="muted small">(fill ÷ (1 − shrinkage))</span></span><span class="bv" id="bal-need">—</span></div>
+      <div class="brow"><span id="bal-net-label">Net balance</span><span class="bv" id="bal-net">—</span></div>
+      <div class="brow"><span id="bal-haul-label">Loose volume to handle</span><span class="bv" id="bal-haul">—</span></div>
+    </div>
+    <p class="small muted" style="margin-top:10px" id="reach-facts"></p>
+  </section>
+
+  <!-- ============ VISUALS ============ -->
+  <div class="grid-2">
+    <section class="card" aria-labelledby="profile-h">
+      <div class="card-head"><div>
+        <h2 id="profile-h">Longitudinal profile</h2>
+        <p class="sub">Ground line against formation line along the reach. Where ground sits above formation the reach is in cut; below it, in fill.</p>
+      </div></div>
+      <div class="viz" id="profile-viz"></div>
+      <div class="legend">
+        <span><i style="background:var(--cut)"></i>Ground level</span>
+        <span><i style="background:var(--fill)"></i>Formation level</span>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="xsec-h">
+      <div class="card-head"><div>
+        <h2 id="xsec-h">Cross-section diagram</h2>
+        <p class="sub" id="xsec-sub">The tapped section, drawn to its own depth and slopes.</p>
+      </div></div>
+      <div class="viz" id="xsec-viz"></div>
+      <p class="viz-cap" id="xsec-cap"></p>
+    </section>
+  </div>
+
+  <!-- ============ VOLUME TABLE ============ -->
+  <section class="card" aria-labelledby="table-h">
+    <div class="card-head"><div>
+      <h2 id="table-h">Chainage-wise volume table</h2>
+      <p class="sub">The abstract of quantities, reach by reach — ready to check against a hand calculation or paste figures into an estimate.</p>
+    </div></div>
+    <div class="tbl-wrap" id="vol-table"></div>
+  </section>
+
+  <!-- ============ MASS HAUL ============ -->
+  <section class="card" aria-labelledby="masshaul-h">
+    <div class="card-head"><div>
+      <h2 id="masshaul-h">Mass-haul diagram</h2>
+      <p class="sub">The mass curve plots cumulative earthwork against chainage — fill counted in bank measure (fill ÷ (1 − shrinkage)) so cut and fill compare like-for-like. A rising curve means excavation is accumulating; a falling curve means the fill is consuming it. Where the curve returns to zero, that stretch of the reach balances itself.</p>
+    </div></div>
+    <div class="viz" id="masshaul-viz"></div>
+    <p class="viz-cap" id="masshaul-cap"></p>
+  </section>
+
+  <!-- ============ COST / BOQ ============ -->
+  <section class="card" aria-labelledby="cost-h">
+    <div class="card-head"><div>
+      <h2 id="cost-h">Earthwork cost estimate (BOQ)</h2>
+      <p class="sub">Rates are editable placeholders — replace them with your district rates / approved schedule of rates before using the amounts in an estimate. Quantities update live from the sections above.</p>
+    </div></div>
+    <div class="settings-grid" style="margin-bottom:16px">
+      <label class="field"><span>Excavation rate (NPR / m³ bank)</span>
+        <input type="number" id="rate-exc" step="5" min="0" value="350">
+      </label>
+      <label class="field"><span>Filling &amp; compaction rate (NPR / m³)</span>
+        <input type="number" id="rate-fill" step="5" min="0" value="220">
+      </label>
+      <label class="field"><span>Borrow material incl. carriage (NPR / m³ bank)</span>
+        <input type="number" id="rate-borrow" step="5" min="0" value="650">
+      </label>
+      <label class="field"><span>Spoil carting away (NPR / m³ loose)</span>
+        <input type="number" id="rate-spoil" step="5" min="0" value="180">
+      </label>
+    </div>
+    <div id="boq-table"></div>
+    <p class="small muted" style="margin-top:10px" id="boq-note"></p>
+  </section>
+
+  <!-- ============ METHOD ============ -->
+  <section class="card" aria-labelledby="method-h">
+    <div class="card-head"><div>
+      <h2 id="method-h">How the numbers are worked</h2>
+      <p class="sub">Standard trapezoidal-section earthwork, as used for canals, roads and embankments in estimation practice.</p>
+    </div></div>
+    <div class="formula-grid">
+      <div class="formula">
+        <h3>Section area</h3>
+        <div class="f">A = ( B + s × d ) × d</div>
+        <p><b>B</b> = formation width, <b>d</b> = centre depth of cut or fill (absolute value), <b>s</b> = side slope (H:1V). The top width of the section is <span class="mono">B + 2·s·d</span>. The cut slope is used for cutting sections and the fill slope for filling sections.</p>
+      </div>
+      <div class="formula">
+        <h3>Average end-area method</h3>
+        <div class="f">V = ( A₁ + A₂ ) ⁄ 2 × L</div>
+        <p>The mean of the two end areas times the distance <b>L</b> between chainages. Simple and the method most estimates are billed on; it slightly overstates volume where depths change quickly.</p>
+      </div>
+      <div class="formula">
+        <h3>Prismoidal method</h3>
+        <div class="f">V = L ⁄ 6 × ( A₁ + 4·Aₘ + A₂ )</div>
+        <p>Adds the mid-section area <b>Aₘ</b>, worked at the mean depth of the reach. More accurate for tapering reaches; the difference between the two methods is the prismoidal correction.</p>
+      </div>
+      <div class="formula">
+        <h3>Balance, swell &amp; shrinkage</h3>
+        <div class="f">Loose = Bank × (1 + swell) · Compacted = Bank × (1 − shrink)</div>
+        <p>Excavated soil bulks when loosened and shrinks when compacted into a fill. The balance first converts the fill back to the bank volume it consumes, then compares it with the excavation available — the surplus is spoil to cart away, a deficit is borrow to bring in.</p>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Transverse slope:</b> sections assume level ground across the width. On side-long ground, work the section in two halves or use the two-level section formula — a single centre depth will misstate the area.</li>
+      <li><b>Cut-to-fill transitions:</b> where one end of a reach is in cut and the next in fill, volumes are still averaged end-to-end. For billing accuracy, insert a section at the zero crossing (where GL = FL) so each reach is purely cut or purely fill.</li>
+      <li><b>Rounding:</b> areas are shown to 3 decimals and volumes to 2 — check your estimate's rounding rule before copying figures into a BOQ.</li>
+    </ul>
+  </section>
+
+  <footer>Built for canal, road and embankment estimation practice — formation widths, side slopes and methods follow standard civil estimation practice (trapezoidal sections, average end-area &amp; prismoidal volumes).</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = {
+    B: 3, slopeCut: 1.5, slopeFill: 1.5, swell: 25, shrink: 10, spacing: 25,
+    mode: "levels",
+    selected: 0,
+    sections: []
+  };
+  var uid = 0;
+  function mkSec(ch, gl, fl){ return { id: ++uid, ch: ch, gl: gl, fl: fl }; }
+
+  function loadCanal(){
+    state.B = 3; state.slopeCut = 1.5; state.slopeFill = 1.5;
+    state.sections = [
+      mkSec(0,   102.40, 101.80),
+      mkSec(25,  102.75, 101.90),
+      mkSec(50,  103.10, 102.00),
+      mkSec(75,  102.60, 102.10),
+      mkSec(100, 101.90, 102.20),
+      mkSec(125, 101.65, 102.30)
+    ];
+    state.selected = 2;
+    syncSettingsInputs();
+  }
+  function loadRoad(){
+    state.B = 7; state.slopeCut = 1.0; state.slopeFill = 1.5;
+    state.sections = [
+      mkSec(0,   210.20, 209.50),
+      mkSec(20,  211.00, 209.70),
+      mkSec(40,  210.60, 209.90),
+      mkSec(60,  209.80, 210.10),
+      mkSec(80,  209.30, 210.30),
+      mkSec(100, 209.90, 210.50)
+    ];
+    state.selected = 1;
+    syncSettingsInputs();
+  }
+
+  /* ---------- maths ---------- */
+  function depthOf(s){ return s.gl - s.fl; }
+  function areaFor(d){
+    var ad = Math.abs(d);
+    if (ad === 0) return 0;
+    var s = d > 0 ? state.slopeCut : state.slopeFill;
+    return (state.B + s * ad) * ad;
+  }
+  function topWidthFor(d){
+    var ad = Math.abs(d);
+    var s = d > 0 ? state.slopeCut : state.slopeFill;
+    return state.B + 2 * s * ad;
+  }
+  function compute(){
+    var secs = state.sections.slice().sort(function(a,b){ return a.ch - b.ch; });
+    var rows = secs.map(function(s){
+      var d = depthOf(s);
+      return { s: s, ch: s.ch, gl: s.gl, fl: s.fl, d: d,
+               cutA: d > 0 ? areaFor(d) : 0,
+               fillA: d < 0 ? areaFor(d) : 0,
+               top: topWidthFor(d) };
+    });
+    var reaches = [], totCut = 0, totFill = 0, totCutP = 0, totFillP = 0, cumCut = 0, cumFill = 0;
+    for (var i = 0; i + 1 < rows.length; i++){
+      var a = rows[i], b = rows[i+1], L = b.ch - a.ch;
+      if (L <= 0) continue;
+      var vCut = (a.cutA + b.cutA) / 2 * L;
+      var vFill = (a.fillA + b.fillA) / 2 * L;
+      var dm = (a.d + b.d) / 2;
+      var amCut = dm > 0 ? areaFor(dm) : 0;
+      var amFill = dm < 0 ? areaFor(dm) : 0;
+      var vCutP = L / 6 * (a.cutA + 4 * amCut + b.cutA);
+      var vFillP = L / 6 * (a.fillA + 4 * amFill + b.fillA);
+      totCut += vCut; totFill += vFill; totCutP += vCutP; totFillP += vFillP;
+      cumCut += vCut; cumFill += vFill;
+      reaches.push({ from: a.ch, to: b.ch, L: L, vCut: vCut, vFill: vFill,
+                     vCutP: vCutP, vFillP: vFillP, cumCut: cumCut, cumFill: cumFill,
+                     mixed: (a.d > 0 && b.d < 0) || (a.d < 0 && b.d > 0) });
+    }
+    var length = rows.length > 1 ? rows[rows.length-1].ch - rows[0].ch : 0;
+    var maxCut = 0, maxFill = 0;
+    rows.forEach(function(r){ if (r.d > maxCut) maxCut = r.d; if (-r.d > maxFill) maxFill = -r.d; });
+    return { rows: rows, reaches: reaches, totCut: totCut, totFill: totFill,
+             totCutP: totCutP, totFillP: totFillP, length: length, maxCut: maxCut, maxFill: maxFill };
+  }
+
+  /* ---------- formatting ---------- */
+  function f2(n){ return n.toLocaleString("en-IN",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+  function f3(n){ return n.toLocaleString("en-IN",{minimumFractionDigits:3, maximumFractionDigits:3}); }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+  /* ---------- section editor ---------- */
+  function renderSections(){
+    var list = $("sec-list");
+    list.innerHTML = "";
+    state.sections.forEach(function(s, idx){
+      var d = depthOf(s);
+      var isCut = d > 0, isFill = d < 0;
+      var area = areaFor(d);
+      var card = document.createElement("div");
+      card.className = "sec" + (state.mode === "depth" ? " depth-mode" : "") + (idx === state.selected ? " selected" : "");
+      card.setAttribute("data-idx", idx);
+
+      var badge = isCut ? '<span class="badge cut">Cut</span>' : isFill ? '<span class="badge fill">Fill</span>' : '<span class="badge level">Level</span>';
+      var out = badge + "<br>Depth " + (isFill ? "−" : "") + f2(Math.abs(d)) + " m<br>Area " + f3(area) + " m² · Top " + f2(topWidthFor(d)) + " m";
+
+      var fields = "";
+      if (state.mode === "levels"){
+        fields =
+          '<label class="field"><span>Chainage (m)</span><input type="number" step="1" min="0" data-f="ch" value="' + s.ch + '"></label>' +
+          '<label class="field"><span>Ground level (m)</span><input type="number" step="0.01" data-f="gl" value="' + s.gl + '"></label>' +
+          '<label class="field"><span>Formation level (m)</span><input type="number" step="0.01" data-f="fl" value="' + s.fl + '"></label>';
+      } else {
+        fields =
+          '<label class="field"><span>Chainage (m)</span><input type="number" step="1" min="0" data-f="ch" value="' + s.ch + '"></label>' +
+          '<label class="field"><span>Centre depth (m) — + cut, − fill</span><input type="number" step="0.01" data-f="depth" value="' + d.toFixed(2) + '"></label>';
+      }
+      card.innerHTML =
+        '<div class="sec-idx">Section<b>#' + (idx + 1) + '</b></div>' +
+        fields +
+        '<div class="sec-out">' + out + '</div>' +
+        '<div><button type="button" class="icon-btn danger" data-del="' + idx + '" aria-label="Remove section ' + (idx + 1) + '">×</button></div>';
+
+      card.addEventListener("click", function(ev){
+        if (ev.target.closest("input") || ev.target.closest("button")) return;
+        state.selected = idx; renderSections(); renderVisuals(compute());
+      });
+      list.appendChild(card);
+    });
+
+    list.querySelectorAll("input").forEach(function(inp){
+      inp.addEventListener("input", function(){
+        var card = inp.closest(".sec");
+        var idx = parseInt(card.getAttribute("data-idx"), 10);
+        var s = state.sections[idx];
+        var v = parseFloat(inp.value);
+        if (isNaN(v)) return;
+        var f = inp.getAttribute("data-f");
+        if (f === "ch") s.ch = v;
+        else if (f === "gl") s.gl = v;
+        else if (f === "fl") s.fl = v;
+        else if (f === "depth") { s.fl = Math.round((s.gl - v) * 1000) / 1000; }
+        state.selected = idx;
+        refreshOutputsOnly(card, s);
+        update();
+      });
+      inp.addEventListener("focus", function(){
+        var idx = parseInt(inp.closest(".sec").getAttribute("data-idx"), 10);
+        if (state.selected !== idx){ state.selected = idx; renderSections(); renderVisuals(compute()); }
+      });
+    });
+    list.querySelectorAll("[data-del]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var idx = parseInt(btn.getAttribute("data-del"), 10);
+        state.sections.splice(idx, 1);
+        if (state.selected >= state.sections.length) state.selected = Math.max(0, state.sections.length - 1);
+        renderSections(); update();
+      });
+    });
+    $("sec-count").textContent = state.sections.length + (state.sections.length === 1 ? " section" : " sections");
+  }
+  function refreshOutputsOnly(card, s){
+    var d = depthOf(s);
+    var isCut = d > 0, isFill = d < 0;
+    var badge = isCut ? '<span class="badge cut">Cut</span>' : isFill ? '<span class="badge fill">Fill</span>' : '<span class="badge level">Level</span>';
+    var outEl = card.querySelector(".sec-out");
+    if (outEl) outEl.innerHTML = badge + "<br>Depth " + (isFill ? "−" : "") + f2(Math.abs(d)) + " m<br>Area " + f3(areaFor(d)) + " m² · Top " + f2(topWidthFor(d)) + " m";
+    document.querySelectorAll(".sec").forEach(function(c){ c.classList.remove("selected"); });
+    card.classList.add("selected");
+  }
+
+  /* ---------- results ---------- */
+  var lastResult = null;
+  function update(){
+    var r = compute();
+    lastResult = r;
+    $("stat-cut").innerHTML = f2(r.totCut) + " <small>m³</small>";
+    $("stat-fill").innerHTML = f2(r.totFill) + " <small>m³</small>";
+    $("stat-cut-p").innerHTML = f2(r.totCutP) + " <small>m³</small>";
+    $("stat-fill-p").innerHTML = f2(r.totFillP) + " <small>m³</small>";
+
+    /* validation */
+    var errs = [];
+    var seen = {};
+    state.sections.forEach(function(s, i){
+      if (seen[s.ch] !== undefined) errs.push("Chainage " + s.ch + " m appears twice — each chainage needs its own single section.");
+      seen[s.ch] = i;
+      if (s.ch < 0) errs.push("Section #" + (i + 1) + " has a negative chainage.");
+    });
+    if (state.B <= 0) errs.push("Formation width must be greater than zero.");
+    var eb = $("error-box");
+    if (errs.length){ eb.textContent = errs[0]; eb.classList.add("show"); } else eb.classList.remove("show");
+
+    /* balance */
+    var shrinkF = 1 - state.shrink / 100;
+    var need = shrinkF > 0 ? r.totFill / shrinkF : r.totFill;
+    var net = r.totCut - need;
+    $("bal-cut").textContent = f2(r.totCut) + " m³ bank";
+    $("bal-need").textContent = f2(need) + " m³ bank";
+    if (r.rows.length < 2){
+      $("bal-net").textContent = "—"; $("bal-haul").textContent = "—";
+      $("verdict").textContent = "Add at least two sections to see the balance.";
+    } else if (net >= 0){
+      $("bal-net-label").textContent = "Surplus excavation after filling";
+      $("bal-net").textContent = f2(net) + " m³ bank";
+      $("bal-haul-label").textContent = "Loose spoil to cart away (surplus × (1 + swell))";
+      $("bal-haul").textContent = f2(net * (1 + state.swell / 100)) + " m³ loose";
+      $("verdict").innerHTML = "<b>Surplus reach.</b> Excavation covers the fill with <b>" + f2(net) + " m³</b> (bank) to spare — that surplus becomes about <b>" + f2(net * (1 + state.swell / 100)) + " m³ loose</b> of spoil to cart to a dump site or reuse elsewhere on the project.";
+    } else {
+      $("bal-net-label").textContent = "Borrow still needed (deficit)";
+      $("bal-net").textContent = f2(-net) + " m³ bank";
+      $("bal-haul-label").textContent = "Loose borrow to bring in (deficit × (1 + swell))";
+      $("bal-haul").textContent = f2(-net * (1 + state.swell / 100)) + " m³ loose";
+      $("verdict").innerHTML = "<b>Borrow reach.</b> Excavation falls short of the fill by <b>" + f2(-net) + " m³</b> (bank) — plan a borrow pit or approved source for about <b>" + f2(-net * (1 + state.swell / 100)) + " m³ loose</b> of material, and price its carriage separately in the estimate.";
+    }
+    $("reach-facts").textContent = r.rows.length
+      ? "Reach length " + f2(r.length) + " m · " + r.rows.length + " sections · deepest cut " + f2(r.maxCut) + " m · deepest fill " + f2(r.maxFill) + " m · prismoidal correction: cut " + (r.totCutP - r.totCut >= 0 ? "+" : "−") + f2(Math.abs(r.totCutP - r.totCut)) + " m³, fill " + (r.totFillP - r.totFill >= 0 ? "+" : "−") + f2(Math.abs(r.totFillP - r.totFill)) + " m³ against end-area."
+      : "";
+
+    renderTable(r);
+    renderVisuals(r);
+    renderMassHaul(r);
+    renderCost(r);
+  }
+
+  function renderTable(r){
+    var wrap = $("vol-table");
+    if (!r.reaches.length){
+      wrap.innerHTML = '<p class="muted">Add at least two sections to build the volume table.</p>';
+      return;
+    }
+    var html = "";
+    if (window.innerWidth >= 900){
+      html = '<table class="vol"><thead><tr><th>Reach (chainage)</th><th>Length (m)</th><th>Cut — end-area (m³)</th><th>Fill — end-area (m³)</th><th>Cut — prismoidal (m³)</th><th>Fill — prismoidal (m³)</th><th>Cum. cut (m³)</th><th>Cum. fill (m³)</th></tr></thead><tbody>';
+      r.reaches.forEach(function(x){
+        html += '<tr><td class="lft">Ch ' + x.from + ' → ' + x.to + (x.mixed ? ' <span class="badge level">cut→fill</span>' : '') + '</td>' +
+          '<td>' + f2(x.L) + '</td><td>' + f2(x.vCut) + '</td><td>' + f2(x.vFill) + '</td>' +
+          '<td>' + f2(x.vCutP) + '</td><td>' + f2(x.vFillP) + '</td>' +
+          '<td>' + f2(x.cumCut) + '</td><td>' + f2(x.cumFill) + '</td></tr>';
+      });
+      html += '<tr class="total"><td>Total</td><td>' + f2(r.length) + '</td><td>' + f2(r.totCut) + '</td><td>' + f2(r.totFill) + '</td><td>' + f2(r.totCutP) + '</td><td>' + f2(r.totFillP) + '</td><td>—</td><td>—</td></tr></tbody></table>';
+    } else {
+      r.reaches.forEach(function(x){
+        html += '<div class="trow">' +
+          '<div class="thead-line"><span>Ch ' + x.from + ' → ' + x.to + (x.mixed ? ' <span class="badge level">cut→fill</span>' : '') + '</span><span>L = ' + f2(x.L) + ' m</span></div>' +
+          '<div class="cells">' +
+            '<div><span>Cut · end-area</span>' + f2(x.vCut) + '</div>' +
+            '<div><span>Fill · end-area</span>' + f2(x.vFill) + '</div>' +
+            '<div><span>Cut · prismoidal</span>' + f2(x.vCutP) + '</div>' +
+            '<div><span>Fill · prismoidal</span>' + f2(x.vFillP) + '</div>' +
+            '<div><span>Cumulative cut</span>' + f2(x.cumCut) + '</div>' +
+            '<div><span>Cumulative fill</span>' + f2(x.cumFill) + '</div>' +
+          '</div></div>';
+      });
+      html += '<div class="trow total"><div class="thead-line"><span>Total — ' + f2(r.length) + ' m</span></div><div class="cells">' +
+        '<div><span>Cut · end-area</span>' + f2(r.totCut) + '</div>' +
+        '<div><span>Fill · end-area</span>' + f2(r.totFill) + '</div>' +
+        '<div><span>Cut · prismoidal</span>' + f2(r.totCutP) + '</div>' +
+        '<div><span>Fill · prismoidal</span>' + f2(r.totFillP) + '</div>' +
+        '</div></div>';
+    }
+    wrap.innerHTML = html;
+  }
+
+  /* ---------- mass haul ---------- */
+  function massPoints(r){
+    var shrinkF = 1 - state.shrink / 100;
+    var pts = [], cum = 0;
+    if (!r.rows.length) return pts;
+    pts.push({ ch: r.rows[0].ch, v: 0 });
+    r.reaches.forEach(function(x){
+      var fillBank = shrinkF > 0 ? x.vFill / shrinkF : x.vFill;
+      cum += x.vCut - fillBank;
+      pts.push({ ch: x.to, v: cum });
+    });
+    return pts;
+  }
+  function renderMassHaul(r){
+    var box = $("masshaul-viz"), cap = $("masshaul-cap");
+    var pts = massPoints(r);
+    if (pts.length < 2){ box.innerHTML = '<p class="muted small" style="padding:10px">Add two or more sections to draw the mass curve.</p>'; cap.textContent = ""; return; }
+    var W = 900, H = 250, pl = 64, pr = 16, pt = 18, pb = 32;
+    var minCh = pts[0].ch, maxCh = pts[pts.length - 1].ch;
+    var minV = 0, maxV = 0;
+    pts.forEach(function(p){ minV = Math.min(minV, p.v); maxV = Math.max(maxV, p.v); });
+    var pad = (maxV - minV) * 0.15 || 10; minV -= pad; maxV += pad;
+    function X(ch){ return pl + (ch - minCh) / ((maxCh - minCh) || 1) * (W - pl - pr); }
+    function Y(v){ return pt + (maxV - v) / (maxV - minV) * (H - pt - pb); }
+    var grid = "";
+    for (var g = 0; g <= 4; g++){
+      var v = minV + (maxV - minV) * g / 4, y = Y(v);
+      grid += '<line x1="' + pl + '" y1="' + y + '" x2="' + (W - pr) + '" y2="' + y + '" stroke="var(--line)" stroke-width="1"/>' +
+              '<text x="' + (pl - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">' + Math.round(v) + '</text>';
+    }
+    var line = pts.map(function(p){ return X(p.ch).toFixed(1) + "," + Y(p.v).toFixed(1); }).join(" ");
+    var dots = "";
+    pts.forEach(function(p){
+      dots += '<circle cx="' + X(p.ch) + '" cy="' + Y(p.v) + '" r="3.4" fill="var(--accent)"/>' +
+              '<text x="' + X(p.ch) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">' + p.ch + '</text>';
+    });
+    var endV = pts[pts.length - 1].v;
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mass-haul diagram: cumulative earthwork volume against chainage">' +
+      grid +
+      '<line x1="' + pl + '" y1="' + Y(0) + '" x2="' + (W - pr) + '" y2="' + Y(0) + '" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="6 4"/>' +
+      '<polyline points="' + line + '" fill="none" stroke="var(--accent)" stroke-width="2.6"/>' + dots +
+      '<text x="' + pl + '" y="' + (pt - 5) + '" font-size="10" fill="var(--muted)">Cumulative m³ (bank)</text>' +
+      '</svg>';
+    var peak = pts.reduce(function(a, b){ return b.v > a.v ? b : a; }, pts[0]);
+    var low = pts.reduce(function(a, b){ return b.v < a.v ? b : a; }, pts[0]);
+    cap.textContent = "Curve ends at " + (endV >= 0 ? "+" : "−") + f2(Math.abs(endV)) + " m³ — " +
+      (endV >= 0 ? "that much surplus excavation remains at the end of the reach (spoil, unless a later fill reach uses it)." : "the reach is short by that much bank volume overall (borrow).") +
+      " Highest point " + f2(peak.v) + " m³ at Ch " + peak.ch + " m · lowest " + f2(low.v) + " m³ at Ch " + low.ch + " m. Material moves from rising stretches toward falling stretches — read haul direction straight off the curve.";
+  }
+
+  /* ---------- cost / BOQ ---------- */
+  function rate(id){ var v = parseFloat($(id).value); return isNaN(v) || v < 0 ? 0 : v; }
+  function money(n){ return "NPR " + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function renderCost(r){
+    var box = $("boq-table"), note = $("boq-note");
+    if (r.rows.length < 2){ box.innerHTML = '<p class="muted">Add at least two sections to build the BOQ.</p>'; note.textContent = ""; return; }
+    var shrinkF = 1 - state.shrink / 100;
+    var need = shrinkF > 0 ? r.totFill / shrinkF : r.totFill;
+    var net = r.totCut - need;
+    var borrowBank = net < 0 ? -net : 0;
+    var spoilLoose = net > 0 ? net * (1 + state.swell / 100) : 0;
+    var items = [
+      { n: "Earthwork in excavation — ordinary soil, bank measure, incl. lead up to 50 m", q: r.totCut, u: "m³", rate: rate("rate-exc") },
+      { n: "Filling in embankment / backfill with compaction in layers, from excavated or borrow material", q: r.totFill, u: "m³", rate: rate("rate-fill") }
+    ];
+    if (borrowBank > 0) items.push({ n: "Borrow material from approved pit, incl. carriage to site (bank measure)", q: borrowBank, u: "m³", rate: rate("rate-borrow") });
+    if (spoilLoose > 0) items.push({ n: "Carting away surplus excavated material (spoil) to dump site (loose measure)", q: spoilLoose, u: "m³", rate: rate("rate-spoil") });
+    var total = 0;
+    var rowsHtml = items.map(function(it, i){
+      var amt = it.q * it.rate; total += amt;
+      return '<div class="trow"><div class="thead-line"><span>' + (i + 1) + '. ' + esc(it.n) + '</span></div>' +
+        '<div class="cells">' +
+        '<div><span>Quantity</span>' + f2(it.q) + ' ' + it.u + '</div>' +
+        '<div><span>Rate</span>' + money(it.rate) + '</div>' +
+        '<div><span>Amount</span>' + money(amt) + '</div>' +
+        '</div></div>';
+    }).join("");
+    rowsHtml += '<div class="trow total"><div class="thead-line"><span>Total earthwork cost</span><span>' + money(total) + '</span></div>' +
+      '<div class="cells"><div><span>Per running metre</span>' + (r.length > 0 ? money(total / r.length) + " / m" : "—") + '</div>' +
+      '<div><span>Reach length</span>' + f2(r.length) + ' m</div></div></div>';
+    box.innerHTML = '<div class="tbl-wrap">' + rowsHtml + '</div>';
+    note.textContent = borrowBank > 0
+      ? "This reach is in borrow: the borrow item covers the " + f2(borrowBank) + " m³ (bank) the excavation cannot supply. Confirm the pit's royalty and actual lead before finalising the rate."
+      : spoilLoose > 0
+        ? "This reach is in surplus: spoil carting is priced on the loose volume (" + f2(spoilLoose) + " m³). If the surplus can be reused in a nearby fill reach instead, drop that item and save the carriage."
+        : "Cut and fill balance exactly after swell and shrinkage — no borrow or spoil item arises.";
+  }
+
+  /* ---------- visuals ---------- */
+  function renderVisuals(r){
+    renderProfile(r);
+    renderXSec(r);
+  }
+  function renderProfile(r){
+    var box = $("profile-viz");
+    if (r.rows.length < 2){ box.innerHTML = '<p class="muted small" style="padding:10px">Add two or more sections to draw the profile.</p>'; return; }
+    var W = 560, H = 260, pl = 52, pr = 14, pt = 16, pb = 34;
+    var minCh = r.rows[0].ch, maxCh = r.rows[r.rows.length - 1].ch;
+    var minL = Infinity, maxL = -Infinity;
+    r.rows.forEach(function(x){ minL = Math.min(minL, x.gl, x.fl); maxL = Math.max(maxL, x.gl, x.fl); });
+    var padL = (maxL - minL) * 0.18 || 1; minL -= padL; maxL += padL;
+    function X(ch){ return pl + (ch - minCh) / ((maxCh - minCh) || 1) * (W - pl - pr); }
+    function Y(lv){ return pt + (maxL - lv) / (maxL - minL) * (H - pt - pb); }
+    var grid = "";
+    for (var g = 0; g <= 4; g++){
+      var lv = minL + (maxL - minL) * g / 4, y = Y(lv);
+      grid += '<line x1="' + pl + '" y1="' + y + '" x2="' + (W - pr) + '" y2="' + y + '" stroke="var(--line)" stroke-width="1"/>' +
+              '<text x="' + (pl - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">' + lv.toFixed(1) + '</text>';
+    }
+    function pts(key){ return r.rows.map(function(x){ return X(x.ch).toFixed(1) + "," + Y(x[key]).toFixed(1); }).join(" "); }
+    var dots = "";
+    r.rows.forEach(function(x){
+      dots += '<circle cx="' + X(x.ch) + '" cy="' + Y(x.gl) + '" r="3.2" fill="var(--cut)"/>' +
+              '<circle cx="' + X(x.ch) + '" cy="' + Y(x.fl) + '" r="3.2" fill="var(--fill)"/>' +
+              '<text x="' + X(x.ch) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">' + x.ch + '</text>';
+    });
+    /* cut/fill shading between the lines, per reach */
+    var shade = "";
+    for (var i = 0; i + 1 < r.rows.length; i++){
+      var a = r.rows[i], b = r.rows[i + 1];
+      var col = (a.d + b.d) >= 0 ? "var(--cut)" : "var(--fill)";
+      shade += '<polygon points="' + X(a.ch) + ',' + Y(a.gl) + ' ' + X(b.ch) + ',' + Y(b.gl) + ' ' + X(b.ch) + ',' + Y(b.fl) + ' ' + X(a.ch) + ',' + Y(a.fl) + '" fill="' + col + '" opacity="0.14"/>';
+    }
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Longitudinal profile: ground level and formation level against chainage">' +
+      grid + shade +
+      '<polyline points="' + pts("gl") + '" fill="none" stroke="var(--cut)" stroke-width="2.4"/>' +
+      '<polyline points="' + pts("fl") + '" fill="none" stroke="var(--fill)" stroke-width="2.4"/>' +
+      dots +
+      '<text x="' + (W / 2) + '" y="' + (H - 10) + '" text-anchor="end" font-size="10" fill="var(--muted)"></text>' +
+      '<text x="' + pl + '" y="' + (pt - 4) + '" font-size="10" fill="var(--muted)">RL (m)</text>' +
+      '</svg>';
+  }
+  function renderXSec(r){
+    var box = $("xsec-viz"), cap = $("xsec-cap");
+    var sortedIdx = state.sections.indexOf(state.sections[state.selected]);
+    var s = state.sections[state.selected];
+    if (!s){ box.innerHTML = '<p class="muted small" style="padding:10px">No section selected.</p>'; cap.textContent = ""; return; }
+    var d = depthOf(s), ad = Math.abs(d), isCut = d > 0;
+    var slope = isCut ? state.slopeCut : state.slopeFill;
+    var top = topWidthFor(d), area = areaFor(d);
+    var W = 560, H = 250;
+    /* scale: fit top width and depth with margins */
+    var drawW = Math.max(top, state.B) * 1.7, drawH = Math.max(ad * 2.4, drawW * 0.34, 1.2);
+    function X(m){ return W / 2 + m / drawW * W; }
+    function Y(m){ return H * 0.52 + m / drawH * H; } /* m measured downward from ground line for cut */
+    var svg = "";
+    if (isCut || d === 0){
+      var gy = Y(0), fy = Y(ad === 0 ? 0.35 : ad);
+      svg =
+        '<line x1="18" y1="' + gy + '" x2="' + (W - 18) + '" y2="' + gy + '" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="7 4"/>' +
+        '<polygon points="' + X(-top/2) + ',' + gy + ' ' + X(top/2) + ',' + gy + ' ' + X(state.B/2) + ',' + fy + ' ' + X(-state.B/2) + ',' + fy + '" fill="var(--cut)" opacity="0.2"/>' +
+        '<polyline points="' + X(-top/2) + ',' + gy + ' ' + X(-state.B/2) + ',' + fy + ' ' + X(state.B/2) + ',' + fy + ' ' + X(top/2) + ',' + gy + '" fill="none" stroke="var(--cut)" stroke-width="2.4"/>' +
+        '<text x="' + (W/2) + '" y="' + (gy - 10) + '" text-anchor="middle" font-size="11" fill="var(--muted)">Ground line — top width ' + f2(top) + ' m</text>' +
+        '<text x="' + (W/2) + '" y="' + (fy + 20) + '" text-anchor="middle" font-size="11" fill="var(--ink)">Formation — B = ' + f2(state.B) + ' m</text>' +
+        '<line x1="' + X(state.B/2 + Math.max(slope*ad,0.4)) + '" y1="' + gy + '" x2="' + X(state.B/2 + Math.max(slope*ad,0.4)) + '" y2="' + fy + '" stroke="var(--muted)" stroke-width="1"/>' +
+        '<text x="' + (X(state.B/2 + Math.max(slope*ad,0.4)) + 8) + '" y="' + ((gy+fy)/2 + 4) + '" font-size="11" fill="var(--muted)">d = ' + f2(ad) + ' m</text>' +
+        '<text x="' + (W/2) + '" y="' + (fy - 8) + '" text-anchor="middle" font-size="12" font-weight="600" fill="var(--cut)">CUT · A = ' + f3(area) + ' m² · slope ' + slope + ' : 1</text>';
+    } else {
+      var gy2 = Y(ad), fy2 = Y(0);
+      svg =
+        '<line x1="18" y1="' + gy2 + '" x2="' + (W - 18) + '" y2="' + gy2 + '" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="7 4"/>' +
+        '<polygon points="' + X(-state.B/2) + ',' + fy2 + ' ' + X(state.B/2) + ',' + fy2 + ' ' + X(top/2) + ',' + gy2 + ' ' + X(-top/2) + ',' + gy2 + '" fill="var(--fill)" opacity="0.2"/>' +
+        '<polyline points="' + X(-top/2) + ',' + gy2 + ' ' + X(-state.B/2) + ',' + fy2 + ' ' + X(state.B/2) + ',' + fy2 + ' ' + X(top/2) + ',' + gy2 + '" fill="none" stroke="var(--fill)" stroke-width="2.4"/>' +
+        '<text x="' + (W/2) + '" y="' + (fy2 - 10) + '" text-anchor="middle" font-size="11" fill="var(--ink)">Formation — B = ' + f2(state.B) + ' m</text>' +
+        '<text x="' + (W/2) + '" y="' + (gy2 + 20) + '" text-anchor="middle" font-size="11" fill="var(--muted)">Ground line — base width ' + f2(top) + ' m</text>' +
+        '<line x1="' + X(state.B/2 + Math.max(slope*ad,0.4)) + '" y1="' + fy2 + '" x2="' + X(state.B/2 + Math.max(slope*ad,0.4)) + '" y2="' + gy2 + '" stroke="var(--muted)" stroke-width="1"/>' +
+        '<text x="' + (X(state.B/2 + Math.max(slope*ad,0.4)) + 8) + '" y="' + ((gy2+fy2)/2 + 4) + '" font-size="11" fill="var(--muted)">d = ' + f2(ad) + ' m</text>' +
+        '<text x="' + (W/2) + '" y="' + (fy2 + 20) + '" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fill)">FILL · A = ' + f3(area) + ' m² · slope ' + slope + ' : 1</text>';
+    }
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cross-section diagram for the selected section">' + svg + '</svg>';
+    cap.textContent = "Section #" + (sortedIdx + 1) + " at chainage " + s.ch + " m — GL " + f2(s.gl) + " m, FL " + f2(s.fl) + " m. Tap any section above to draw it here.";
+    $("xsec-sub").textContent = "Chainage " + s.ch + " m — " + (isCut ? "cutting" : d < 0 ? "filling" : "at formation level") + ", drawn to its own depth and slopes.";
+  }
+
+  /* ---------- settings & controls ---------- */
+  function syncSettingsInputs(){
+    $("in-B").value = state.B; $("in-slope-cut").value = state.slopeCut; $("in-slope-fill").value = state.slopeFill;
+    $("in-swell").value = state.swell; $("in-shrink").value = state.shrink; $("in-spacing").value = state.spacing;
+  }
+  function bindSetting(id, key){
+    $(id).addEventListener("input", function(){
+      var v = parseFloat(this.value);
+      if (!isNaN(v)) state[key] = v;
+      renderSections(); update();
+    });
+  }
+  bindSetting("in-B", "B"); bindSetting("in-slope-cut", "slopeCut"); bindSetting("in-slope-fill", "slopeFill");
+  bindSetting("in-swell", "swell"); bindSetting("in-shrink", "shrink");
+  $("in-spacing").addEventListener("input", function(){ var v = parseFloat(this.value); if (!isNaN(v) && v > 0) state.spacing = v; });
+  ["rate-exc","rate-fill","rate-borrow","rate-spoil"].forEach(function(id){
+    $(id).addEventListener("input", function(){ if (lastResult) renderCost(lastResult); });
+  });
+
+  $("sample-canal").addEventListener("click", function(){ loadCanal(); renderSections(); update(); toast("Canal sample loaded — 6 sections over 125 m"); });
+  $("sample-road").addEventListener("click", function(){ loadRoad(); renderSections(); update(); toast("Road sample loaded — 6 sections over 100 m"); });
+
+  $("add-sec").addEventListener("click", function(){
+    var last = state.sections[state.sections.length - 1];
+    var ch = last ? last.ch + state.spacing : 0;
+    var gl = last ? last.gl : 100, fl = last ? last.fl : 99.2;
+    state.sections.push(mkSec(ch, gl, fl));
+    state.selected = state.sections.length - 1;
+    renderSections(); update();
+  });
+  $("sort-sec").addEventListener("click", function(){
+    state.sections.sort(function(a, b){ return a.ch - b.ch; });
+    state.selected = 0; renderSections(); update(); toast("Sections sorted by chainage");
+  });
+  $("clear-sec").addEventListener("click", function(){
+    state.sections = [mkSec(0, 100, 99.2), mkSec(state.spacing, 100.4, 99.4)];
+    state.selected = 0; renderSections(); update();
+  });
+
+  function setMode(m){
+    state.mode = m;
+    $("mode-levels").setAttribute("aria-pressed", m === "levels" ? "true" : "false");
+    $("mode-depth").setAttribute("aria-pressed", m === "depth" ? "true" : "false");
+    $("mode-help").textContent = m === "levels"
+      ? "Enter the ground level (GL) and formation level (FL) at each chainage. Depth = GL − FL: positive is cutting, negative is filling. Tap a section to draw it below."
+      : "Enter the centre depth directly: positive for cutting, negative for filling. Depths convert back to a formation level from each section's ground level. Tap a section to draw it below.";
+    renderSections(); update();
+  }
+  $("mode-levels").addEventListener("click", function(){ setMode("levels"); });
+  $("mode-depth").addEventListener("click", function(){ setMode("depth"); });
+
+  /* ---------- export ---------- */
+  function summaryText(r){
+    var shrinkF = 1 - state.shrink / 100;
+    var need = shrinkF > 0 ? r.totFill / shrinkF : r.totFill;
+    var net = r.totCut - need;
+    return "Earthwork summary\n" +
+      "Formation width B = " + state.B + " m · slopes: cut " + state.slopeCut + ":1, fill " + state.slopeFill + ":1\n" +
+      "Reach length: " + f2(r.length) + " m · sections: " + r.rows.length + "\n" +
+      "Cutting (end-area): " + f2(r.totCut) + " m3 · Cutting (prismoidal): " + f2(r.totCutP) + " m3\n" +
+      "Filling (end-area): " + f2(r.totFill) + " m3 · Filling (prismoidal): " + f2(r.totFillP) + " m3\n" +
+      "Bank needed for fill: " + f2(need) + " m3 · Balance: " + (net >= 0 ? "surplus " + f2(net) + " m3 bank (spoil)" : "borrow " + f2(-net) + " m3 bank");
+  }
+  $("copy-summary").addEventListener("click", function(){
+    if (!lastResult) return;
+    var txt = summaryText(lastResult);
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast("Summary copied"); }, function(){ toast("Copy not available here — use Download CSV"); });
+    } else toast("Copy not available here — use Download CSV");
+  });
+  $("download-csv").addEventListener("click", function(){
+    if (!lastResult) return;
+    var r = lastResult;
+    var lines = [];
+    lines.push("Earthwork Quantity Calculator");
+    lines.push("Formation width B (m)," + state.B + ",Cut slope (H:1V)," + state.slopeCut + ",Fill slope (H:1V)," + state.slopeFill + ",Swell %," + state.swell + ",Shrinkage %," + state.shrink);
+    lines.push("");
+    lines.push("Chainage (m),Ground Level (m),Formation Level (m),Depth (+cut / -fill) (m),Cut Area (m2),Fill Area (m2),Top/Base Width (m)");
+    r.rows.forEach(function(x){ lines.push([x.ch, f2(x.gl), f2(x.fl), f2(x.d), f3(x.cutA), f3(x.fillA), f2(x.top)].join(",")); });
+    lines.push("");
+    lines.push("Reach From (m),Reach To (m),Length (m),Cut Vol End-Area (m3),Fill Vol End-Area (m3),Cut Vol Prismoidal (m3),Fill Vol Prismoidal (m3),Cumulative Cut (m3),Cumulative Fill (m3)");
+    r.reaches.forEach(function(x){ lines.push([x.from, x.to, f2(x.L), f2(x.vCut), f2(x.vFill), f2(x.vCutP), f2(x.vFillP), f2(x.cumCut), f2(x.cumFill)].join(",")); });
+    lines.push("");
+    lines.push("Totals,,,,,,");
+    lines.push("Cutting end-area (m3)," + f2(r.totCut) + ",Filling end-area (m3)," + f2(r.totFill));
+    lines.push("Cutting prismoidal (m3)," + f2(r.totCutP) + ",Filling prismoidal (m3)," + f2(r.totFillP));
+    var blob = new Blob([lines.join("\n")], { type: "text/csv" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "earthwork-quantities.csv";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    toast("CSV downloaded");
+  });
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+  }
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function(){ clearTimeout(resizeTimer); resizeTimer = setTimeout(function(){ if (lastResult) renderTable(lastResult); }, 250); });
+
+  /* ---------- init ---------- */
+  loadCanal();
+  syncSettingsInputs();
+  renderSections();
+  update();
+})();
+</script>
+</body>
+</html>
