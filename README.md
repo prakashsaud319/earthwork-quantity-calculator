@@ -43,5 +43,5 @@ Earthwork quantities sit underneath canal and road estimates and running bills â
 
 Prakash Saud â€” architecture undergraduate with a technical civil engineering background; strong in quantity estimation/BOQ, land surveying and site supervision.
 
-- Portfolio: https://prakash-saud-portfolio.vercel.app/
-- LinkedIn: https://linkedin.com/in/prakash-saud-93a282420
+- Portfolio: https://www.saudprakash.com.np/
+- LinkedIn: https://linkedin.com/in/prakashsaud
